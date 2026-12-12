@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Fraunces", ui-serif, Georgia, "Times New Roman", serif;
+
+  /* Oasis House storefront palette: botanical greens, warm sand, gold and terracotta. */
+  --color-oasis-50: #f2f8f4;
+  --color-oasis-100: #e3f1e8;
+  --color-oasis-200: #c6e2d2;
+  --color-oasis-300: #9ac9b1;
+  --color-oasis-400: #62a889;
+  --color-oasis-500: #338a67;
+  --color-oasis-600: #1e6e50;
+  --color-oasis-700: #175841;
+  --color-oasis-800: #114535;
+  --color-oasis-900: #0b352a;
+  --color-oasis-950: #06251c;
+
+  --color-sand-50: #fdfaf2;
+  --color-sand-100: #f8f2e4;
+  --color-sand-200: #f1e7d2;
+  --color-sand-300: #e5d6b8;
+  --color-sand-400: #d2bb93;
+
+  --color-gold-300: #e6c785;
+  --color-gold-400: #d5a94f;
+  --color-gold-500: #bf8f2f;
+
+  --color-clay-400: #cf8762;
+  --color-clay-500: #b5643f;
+  --color-clay-600: #964c2d;
+
+  --color-ink-950: #091f24;
+  --color-ink-900: #0d2a30;
+  --color-ink-800: #12343b;
+  --color-ink-700: #1e4a52;
+  --color-ink-600: #36565c;
+  --color-ink-500: #5b7176;
+  --color-ink-400: #8a9da1;
+  --color-ink-300: #b4c4c6;
+  --color-ink-200: #d3dedf;
+
+  --color-mist-50: #f7faf9;
+  --color-mist-100: #eef3f2;
+  --color-mist-200: #dfe8e6;
+  --color-mist-300: #c6d3d0;
+}
+
+@layer base {
+  html { font-family: var(--font-sans); }
+  body { margin: 0; background: var(--color-mist-100); color: var(--color-ink-900); font-size: 14px; -webkit-font-smoothing: antialiased; }
+  :focus-visible { outline: 2px solid #2f8793; outline-offset: 2px; border-radius: 6px; }
+  button, select, input { font: inherit; }
+  button:not(:disabled), select, summary { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
