@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight, Filter, RotateCcw, X } from 'lucide-react'
+import { ChevronRight, Download, Filter, RotateCcw, X } from 'lucide-react'
 import { useApp } from '../../context/useApp'
 import { MEASURES, ORGS, ORG_IDS } from '../../lib/constants'
 import { DIMENSIONS, HIERARCHIES, dimLabelFor, drill, measureOf, pivot, scopedFacts, selectedMonths, summarize } from '../../services/analytics'
-import { formatMeasure, int, pct, peso } from '../../lib/format'
+import { downloadCsv, formatMeasure, int, pct, peso } from '../../lib/format'
 import { Button, Card, Chip, EmptyState, ProgressBar, Segmented, SelectField } from '../../components/ui'
 import DataTable from '../../components/ui/DataTable'
 
 const heat = (v, max, color) => (v == null || !max ? undefined : { background: `color-mix(in srgb, ${color} ${Math.round((v / max) * 38)}%, white)` })
+const NO_PATH = []
 
 export default function OlapExplorer() {
   const { cube, scope, org } = useApp()
@@ -22,8 +23,8 @@ export default function OlapExplorer() {
   const [qInc, setQInc] = useState(() => new Set([1, 2, 3, 4]))
 
   // Drill path and slice reset automatically whenever a global filter changes.
-  const path = nav.ctx === ctx ? nav.path : []
-  const slice = nav.ctx === ctx ? nav.slice : null
+  const path = useMemo(() => (nav.ctx === ctx ? nav.path : NO_PATH), [nav, ctx])
+  const slice = useMemo(() => (nav.ctx === ctx ? nav.slice : null), [nav, ctx])
   const setPath = (p) => setNav({ ctx, path: p, slice })
   const setSlice = (s) => setNav({ ctx, path: [], slice: s })
 
@@ -37,7 +38,7 @@ export default function OlapExplorer() {
   }, [cube, scope, orgsInc, qInc, slice])
 
   const levels = useMemo(() => (hier === 'product' && org !== 'all' ? HIERARCHIES.product.levels.slice(1) : HIERARCHIES[hier].levels), [hier, org])
-  const safePath = path.slice(0, levels.length - 1)
+  const safePath = useMemo(() => path.slice(0, levels.length - 1), [path, levels])
   const d = useMemo(() => drill(facts, levels, safePath, measure), [facts, levels, safePath, measure])
   const pv = useMemo(() => pivot(facts, rowDim, colDim, measure), [facts, rowDim, colDim, measure])
   const total = useMemo(() => summarize(facts), [facts])
@@ -65,6 +66,16 @@ export default function OlapExplorer() {
     { key: 'margin', label: 'Margin', align: 'right', value: (r) => r.margin, render: (r) => pct(r.margin) },
     { key: 'slice', label: 'Slice', sortable: false, csv: false, search: false, value: () => '', render: (r) => <button type="button" onClick={() => setSlice({ dim: d.dim, key: r.key })} className="inline-flex items-center gap-1 text-[13px] text-ink-600 hover:text-ink-900"><Filter className="size-3.5" aria-hidden />Slice</button> },
   ]
+
+  const exportPivot = () => {
+    const columns = [
+      { label: DIMENSIONS[rowDim].label, value: (r) => (r.key === '__total__' ? 'Total' : dimLabelFor(rowDim, r.key)) },
+      ...pv.cols.map((c, i) => ({ label: dimLabelFor(colDim, c), value: (r) => r.cells[i] ?? '' })),
+      { label: 'Total', value: (r) => r.total },
+    ]
+    const totalRow = { key: '__total__', cells: pv.colTotals, total: pv.grand }
+    downloadCsv(`oasis-pivot-${rowDim}-by-${colDim}.csv`, columns, [...pv.rows, totalRow])
+  }
 
   return (
     <div className="space-y-4">
@@ -120,7 +131,11 @@ export default function OlapExplorer() {
           <p className="mt-3 text-xs text-ink-500">{levels.map((l) => DIMENSIONS[l].label).join(' → ')}{d.isLeaf ? ' · lowest level reached — slice a row to isolate it.' : ''}</p>
         </Card>
       ) : (
-        <Card title={`${MEASURES[measure].label}: ${DIMENSIONS[rowDim].label.toLowerCase()} × ${DIMENSIONS[colDim].label.toLowerCase()}`} subtitle="Select a row or column heading to slice on it. Shading shows relative size.">
+        <Card
+          title={`${MEASURES[measure].label}: ${DIMENSIONS[rowDim].label.toLowerCase()} × ${DIMENSIONS[colDim].label.toLowerCase()}`}
+          subtitle="Select a row or column heading to slice on it. Shading shows relative size."
+          actions={<Button icon={Download} onClick={exportPivot} disabled={!pv.rows.length}>Export CSV</Button>}
+        >
           <div className="overflow-x-auto rounded-xl border border-mist-200">
             <table className="w-full min-w-max border-collapse text-[13px]">
               <thead className="bg-mist-50 text-ink-500">
@@ -140,16 +155,16 @@ export default function OlapExplorer() {
                     <th scope="row" className="sticky left-0 bg-white px-3.5 py-2 text-left font-medium text-ink-900">
                       <button type="button" onClick={() => setSlice({ dim: rowDim, key: r.key })} className="text-left hover:underline" title="Slice on this row">{dimLabelFor(rowDim, r.key)}</button>
                     </th>
-                    {r.cells.map((v, i) => <td key={pv.cols[i]} className="px-3 py-2 text-right tabular-nums text-ink-800" style={heat(measure === 'margin' ? null : v, pv.max, '#0E9AA7')}>{v == null ? '—' : formatMeasure(kind, v)}</td>)}
-                    <td className="bg-mist-50 px-3.5 py-2 text-right font-medium tabular-nums text-ink-900">{formatMeasure(kind, r.total)}</td>
+                    {r.cells.map((v, i) => <td key={pv.cols[i]} className="px-3 py-2 text-right tabular-nums text-ink-800" style={heat(measure === 'margin' ? null : v, pv.max, '#0E9AA7')}>{v == null ? '—' : formatMeasure(kind, v, false)}</td>)}
+                    <td className="bg-mist-50 px-3.5 py-2 text-right font-medium tabular-nums text-ink-900">{formatMeasure(kind, r.total, false)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="border-t border-mist-300 bg-mist-100 font-medium text-ink-900">
                   <th scope="row" className="sticky left-0 bg-mist-100 px-3.5 py-2.5 text-left">Total</th>
-                  {pv.colTotals.map((v, i) => <td key={pv.cols[i]} className="px-3 py-2.5 text-right tabular-nums">{formatMeasure(kind, v)}</td>)}
-                  <td className="px-3.5 py-2.5 text-right tabular-nums">{formatMeasure(kind, pv.grand)}</td>
+                  {pv.colTotals.map((v, i) => <td key={pv.cols[i]} className="px-3 py-2.5 text-right tabular-nums">{formatMeasure(kind, v, false)}</td>)}
+                  <td className="px-3.5 py-2.5 text-right tabular-nums">{formatMeasure(kind, pv.grand, false)}</td>
                 </tr>
               </tfoot>
             </table>

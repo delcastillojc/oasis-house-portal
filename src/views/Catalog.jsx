@@ -23,7 +23,7 @@ export default function Catalog() {
     { key: 'category', label: 'Category', value: (r) => r.category, render: (r) => <div>{r.category}<p className="text-xs text-ink-500">{r.department}</p></div> },
     ...(org === 'beverage' ? [{ key: 'supplier', label: 'Supplier', value: (r) => r.supplier }] : []),
     { key: 'price', label: 'Price', align: 'right', value: (r) => r.price, render: (r) => peso(r.price) },
-    { key: 'margin', label: 'Margin', align: 'right', value: (r) => (r.price ? (r.price - r.cost) / r.price : 0), render: (r) => pct((r.price - r.cost) / r.price, 0) },
+    { key: 'margin', label: 'Margin', align: 'right', value: (r) => (r.price ? (r.price - r.cost) / r.price : 0), render: (r) => pct(r.price ? (r.price - r.cost) / r.price : 0, 0) },
     ...warehouses.map((w) => ({
       key: w.id, label: w.name, align: 'right', value: (r) => r.byWarehouse.find((b) => b.id === w.id)?.onHand ?? 0,
       render: (r) => { const b = r.byWarehouse.find((x) => x.id === w.id); return <span className={WH_TONE[b?.status ?? 'ok']} title={b ? `Reorder at ${b.reorder}` : ''}>{int(b?.onHand ?? 0)}</span> },

@@ -3,12 +3,41 @@ const curCompact = new Intl.NumberFormat('en-PH', { style: 'currency', currency:
 const num = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 0 })
 const numCompact = new Intl.NumberFormat('en-PH', { notation: 'compact', maximumFractionDigits: 1 })
 
-export const peso = (n, compact = false) => (n == null || Number.isNaN(n) ? '—' : (compact ? curCompact : cur).format(n))
-export const int = (n, compact = false) => (n == null || Number.isNaN(n) ? '—' : (compact ? numCompact : num).format(n))
-export const pct = (n, digits = 1) => (n == null || Number.isNaN(n) ? '—' : `${(n * 100).toFixed(digits)}%`)
-export const signedPct = (n, digits = 1) => (n == null ? '—' : `${n >= 0 ? '+' : '−'}${Math.abs(n * 100).toFixed(digits)}%`)
-export const signedPts = (n, digits = 1) => (n == null ? '—' : `${n >= 0 ? '+' : '−'}${Math.abs(n * 100).toFixed(digits)} pts`)
-export const days = (n) => (n == null || Number.isNaN(n) ? '—' : `${n.toFixed(1)} d`)
+// Numbers can arrive as numeric strings, null or NaN from live tables.
+// Anything that is not a finite number becomes an em dash, never "NaN" or "Infinity".
+const finite = (n) => {
+  if (typeof n === 'number') return Number.isFinite(n) ? n : null
+  if (typeof n === 'string' && n.trim() !== '') {
+    const parsed = Number(n)
+    return Number.isFinite(parsed) ? parsed : null
+  }
+  return null
+}
+
+export const peso = (n, compact = false) => {
+  const v = finite(n)
+  return v == null ? '—' : (compact ? curCompact : cur).format(v)
+}
+export const int = (n, compact = false) => {
+  const v = finite(n)
+  return v == null ? '—' : (compact ? numCompact : num).format(v)
+}
+export const pct = (n, digits = 1) => {
+  const v = finite(n)
+  return v == null ? '—' : `${(v * 100).toFixed(digits)}%`
+}
+export const signedPct = (n, digits = 1) => {
+  const v = finite(n)
+  return v == null ? '—' : `${v >= 0 ? '+' : '−'}${Math.abs(v * 100).toFixed(digits)}%`
+}
+export const signedPts = (n, digits = 1) => {
+  const v = finite(n)
+  return v == null ? '—' : `${v >= 0 ? '+' : '−'}${Math.abs(v * 100).toFixed(digits)} pts`
+}
+export const days = (n) => {
+  const v = finite(n)
+  return v == null ? '—' : `${v.toFixed(1)} d`
+}
 
 export function formatMeasure(kind, value, compact = true) {
   if (kind === 'currency') return peso(value, compact)
@@ -34,6 +63,10 @@ export function downloadCsv(filename, columns, rows) {
   const a = document.createElement('a')
   a.href = url
   a.download = filename
+  a.style.display = 'none'
+  document.body.appendChild(a)
   a.click()
-  URL.revokeObjectURL(url)
+  a.remove()
+  // Revoke after the browser has started the download (Safari needs the delay).
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

@@ -13,13 +13,21 @@ function parseHash() {
   return { org: o, view: v, sub: s }
 }
 
-async function fetchCube() {
-  try {
-    const { raw, asOf, report } = await loadDataset()
-    return { status: 'ready', cube: buildCube(raw, asOf, report), error: null }
-  } catch (err) {
-    return { status: 'error', cube: null, error: err?.message ?? String(err) }
-  }
+// One dataset load at a time. React StrictMode mounts effects twice in dev,
+// and a reload click while a load is running joins the same request instead of
+// firing a second set of Supabase queries.
+let cubeRequest = null
+function fetchCube() {
+  if (cubeRequest) return cubeRequest
+  cubeRequest = (async () => {
+    try {
+      const { raw, asOf, report } = await loadDataset()
+      return { status: 'ready', cube: buildCube(raw, asOf, report), error: null }
+    } catch (err) {
+      return { status: 'error', cube: null, error: err?.message ?? String(err) }
+    }
+  })().finally(() => { cubeRequest = null })
+  return cubeRequest
 }
 
 const DEFAULT_FILTERS = { year: 'latest', quarter: 'all', category: 'all' }

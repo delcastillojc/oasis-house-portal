@@ -31,8 +31,13 @@ function Content() {
   if (!cube) {
     return (
       <div className="space-y-4" aria-busy="true" aria-live="polite">
+        <div className="flex items-center gap-2.5 text-sm text-ink-500" role="status">
+          <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-mist-300 border-t-ink-700" aria-hidden />
+          Loading live data from the central database and the three store databases. This can take a few seconds.
+        </div>
         <Skeleton className="h-9 w-72" />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28" />)}</div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-24" />)}</div>
+        <div className="grid gap-4 lg:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-56" />)}</div>
         <Skeleton className="h-80" />
       </div>
     )
@@ -40,7 +45,7 @@ function Content() {
   const View = VIEW_COMPONENTS[view]
   // Keying on org/view resets local state (chips, search, tabs) when you switch workspaces.
   return (
-    <Suspense fallback={<Skeleton className="h-96" />}>
+    <Suspense fallback={<div className="space-y-4" aria-busy="true"><Skeleton className="h-9 w-64" /><Skeleton className="h-72" /></div>}>
       <View key={`${org}/${view}/${sub ?? ''}`} />
     </Suspense>
   )

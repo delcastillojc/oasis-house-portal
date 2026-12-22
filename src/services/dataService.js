@@ -51,16 +51,25 @@ export async function loadDataset() {
     })
   }
 
-  const results = await Promise.all(ORG_IDS.map(async (orgId) => {
+  // allSettled: one slow or failing organization never blocks the other two.
+  const settled = await Promise.allSettled(ORG_IDS.map(async (orgId) => {
     const adapter = ORG_ADAPTERS[orgId]
     try {
       return [orgId, await adapter.load({ central, sample })]
     } catch (err) {
       // A bad organization connection must never break the portal.
-      const fallback = await ORG_ADAPTERS[orgId].load({ central: null, sample })
-      return [orgId, { ...fallback, reason: `Could not read this organization: ${err?.message ?? err}`, errors: {} }]
+      const message = err?.message ?? err
+      try {
+        const fallback = await adapter.load({ central: null, sample })
+        return [orgId, { ...fallback, reason: `Could not read this organization: ${message}`, errors: {} }]
+      } catch {
+        return [orgId, { source: 'sample', live: false, tables: {}, reason: `Could not read this organization: ${message}`, counts: {}, errors: {} }]
+      }
     }
   }))
+  const results = settled.map((res, i) => (res.status === 'fulfilled'
+    ? res.value
+    : [ORG_IDS[i], { source: 'sample', live: false, tables: {}, reason: `Could not read this organization: ${res.reason?.message ?? res.reason}`, counts: {}, errors: {} }]))
 
   const raw = Object.fromEntries(TABLES.map((t) => [t, []]))
   for (const [orgId, result] of results) {

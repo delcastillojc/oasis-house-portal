@@ -28,6 +28,7 @@ export function KpiRow({ k, compact }) {
 function OrgCard({ id, k, metrics, share }) {
   const o = ORGS[id]
   const href = hashFor(id, 'overview')
+  const delta = k.prev ? pctDelta(k.cur.revenue, k.prev.revenue) : null
   return (
     <article className="flex flex-col rounded-2xl border border-mist-200 bg-white p-5">
       <header className="flex items-center gap-2.5">
@@ -36,7 +37,7 @@ function OrgCard({ id, k, metrics, share }) {
       </header>
       <p className="mt-4 font-display text-[28px] font-semibold leading-none tabular-nums text-ink-900">{peso(k.cur.revenue, true)}</p>
       <div className="mt-1.5 flex items-center gap-2 text-[13px] text-ink-500">
-        {k.prev ? <span className={pctDelta(k.cur.revenue, k.prev.revenue) >= 0 ? 'font-medium text-[#12683F]' : 'font-medium text-[#A32B2B]'}>{pctDelta(k.cur.revenue, k.prev.revenue) >= 0 ? '+' : '−'}{Math.abs(pctDelta(k.cur.revenue, k.prev.revenue) * 100).toFixed(1)}%</span> : null}
+        {delta != null ? <span className={delta >= 0 ? 'font-medium text-[#12683F]' : 'font-medium text-[#A32B2B]'}>{delta >= 0 ? '+' : '−'}{Math.abs(delta * 100).toFixed(1)}%</span> : null}
         <span>{pct(share, 0)} of consolidated sales</span>
       </div>
       <ProgressBar value={share} color={o.color} className="mt-2" />

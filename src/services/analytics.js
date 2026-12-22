@@ -105,8 +105,10 @@ export function buildCube(raw, asOf, report) {
 
 /* ------------------------------------------------------------ dimensions/OLAP */
 
+const orgOf = (id) => ORGS[id] ?? ORGS.all
+
 export const DIMENSIONS = {
-  org: { label: 'Organization', get: (f) => ORGS[f.orgId].short },
+  org: { label: 'Organization', get: (f) => orgOf(f.orgId).short },
   department: { label: 'Department', get: (f) => f.department },
   category: { label: 'Category', get: (f) => f.category },
   product: { label: 'Product', get: (f) => f.productName },
@@ -178,8 +180,8 @@ export function trendSeries(cube, scope, { granularity = 'month', split = 'auto'
   const seriesKeys = [...new Set(facts.map(keyOf))].sort()
   if (mode === 'org') seriesKeys.sort((a, b) => ORG_IDS.indexOf(a) - ORG_IDS.indexOf(b))
   const series = seriesKeys.map((k, i) => ({
-    key: k, label: mode === 'org' ? ORGS[k].short : mode === 'total' ? measureLabelFallback(measure) : k,
-    color: mode === 'org' ? ORGS[k].color : mode === 'total' ? (scope.org === 'all' ? ORGS.all.color : ORGS[scope.org].color) : seriesColor(i),
+    key: k, label: mode === 'org' ? orgOf(k).short : mode === 'total' ? measureLabelFallback(measure) : k,
+    color: mode === 'org' ? orgOf(k).color : mode === 'total' ? orgOf(scope.org).color : seriesColor(i),
   }))
   const periods = [...new Set(facts.map(periodOf))].sort()
   const cell = new Map()

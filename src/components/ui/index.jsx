@@ -24,10 +24,10 @@ export function PageHeader({ title, subtitle, actions, orgId }) {
   const liveAppUrl = orgId ? orgAppUrl(orgId) : null
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
+      <div className="min-w-0">
         <h1 className="font-display text-[26px] font-semibold leading-tight text-ink-900">{title}</h1>
         {subtitle && (
-          <p className="mt-1 flex items-center gap-2 text-sm text-ink-500">
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-ink-500">
             {orgId && <span className="inline-block size-2.5 rounded-full" style={{ background: ORGS[orgId].color }} />}
             {subtitle}
           </p>
